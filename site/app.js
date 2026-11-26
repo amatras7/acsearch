@@ -14,6 +14,7 @@ const dateInBeijing = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shangha
 const pageSize = 30;
 let limit = pageSize;
 let snapshot;
+let visiblePapers = [];
 let matches = [];
 let selected = -1;
 let journalGroups;
@@ -123,7 +124,7 @@ function render(restoreFocus = false) {
   const day = activeDay();
   const dateField = dateMode.value;
   const priorKey = matches[selected] && paperKey(matches[selected]);
-  matches = snapshot.papers.filter((paper) => {
+  matches = visiblePapers.filter((paper) => {
     if (paper[dateField] !== day || (group && !group.includes(paper.journal))) return false;
     const searchable = [paper.title, paper.journal, paper.doi, ...paper.authors].join(" ").toLowerCase();
     return words.every((word) => searchable.includes(word));
@@ -189,6 +190,9 @@ try {
   for (const paper of snapshot.papers) paper.authors ??= [];
   const latestDate = dateInBeijing.format(new Date(snapshot.updatedAt));
   const earliestDate = daysBefore(latestDate, 29);
+  const archiveIndex = await fetch("./archive/index.json");
+  const months = archiveIndex.ok ? await archiveIndex.json() : [];
+  const archives = new Map();
   latestDates = Object.fromEntries(["date", "indexedDate"].map((field) => {
     const days = snapshot.papers.map((paper) => paper[field])
       .filter((day) => day >= earliestDate && day <= latestDate);
@@ -207,15 +211,42 @@ try {
     byId("updated").textContent += ` · 未更新：${snapshot.failedSources.join("、")}`;
   }
   byId("filters").addEventListener("submit", (event) => event.preventDefault());
-  function refreshFilters() {
+  let generation = 0;
+  async function refreshFilters() {
+    const request = ++generation;
     clearDate.hidden = !exactDate;
     calendar.sync();
     limit = pageSize;
+    visiblePapers = snapshot.papers;
+    const month = activeDay().slice(0, 7);
+    if (months.includes(month) && exactDate) {
+      if (!archives.has(month)) {
+        archives.clear();
+        archives.set(month, fetch(`./archive/${month}.json`).then(response => {
+          if (!response.ok) throw new Error("Archive unavailable");
+          return response.json();
+        }));
+      }
+      visiblePapers = [];
+      render();
+      status.textContent = "正在读取历史文献…";
+      try {
+        const records = await archives.get(month);
+        if (request !== generation) return;
+        visiblePapers = [...new Map([...records, ...snapshot.papers].map(paper => [paperKey(paper), paper])).values()];
+      } catch {
+        if (request === generation) {
+          archives.delete(month);
+          status.textContent = "历史文献加载失败，请重新选择日期重试。";
+        }
+        return;
+      }
+    }
     render();
   }
   byId("filters").addEventListener("input", refreshFilters);
   const calendar = setupCalendar({
-    min: earliestDate,
+    min: months.length ? `${months[0]}-01` : earliestDate,
     max: latestDate,
     today: () => dateInBeijing.format(new Date()),
     defaultDate: activeDay,

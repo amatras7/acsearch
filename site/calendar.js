@@ -35,6 +35,15 @@ export function setupCalendar({ min, max, today, defaultDate, onChange }) {
   let month = monthStart(max);
   let selected = "";
   let position = savedPosition();
+  const picker = byId("calendar-month-label");
+  for (let cursor = monthStart(max); cursor >= monthStart(min);
+       cursor = atUtc(cursor.getUTCFullYear(), cursor.getUTCMonth() - 1)) {
+    picker.add(new Option(monthLabel.format(cursor), cursor.toISOString().slice(0, 7)));
+  }
+  picker.addEventListener("change", () => {
+    month = monthStart(picker.value);
+    renderMonth();
+  });
 
   function inRange(date) {
     return date >= min && date <= max;
@@ -46,7 +55,7 @@ export function setupCalendar({ min, max, today, defaultDate, onChange }) {
     const firstWeekday = (month.getUTCDay() + 6) % 7;
     const dayCount = atUtc(year, index + 1, 0).getUTCDate();
     const currentDate = today();
-    byId("calendar-month-label").textContent = monthLabel.format(month);
+    picker.value = month.toISOString().slice(0, 7);
     previous.disabled = month <= monthStart(min);
     next.disabled = month >= monthStart(max);
     todayButton.disabled = !inRange(currentDate);
