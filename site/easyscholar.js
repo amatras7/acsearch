@@ -51,6 +51,18 @@ export function setupEasyScholar() {
   let timer;
   let activeRequest;
   let lastStarted = 0;
+  const storageKey = "acsearch:easyScholar:key";
+  try {
+    const key = localStorage.getItem(storageKey);
+    if (key) connect(key);
+  } catch { /* Storage may be disabled in this browser. */ }
+
+  function connect(key) {
+    connection = { key, cache: new Map() };
+    settings.open = false;
+    settings.hidden = true;
+    disconnect.hidden = false;
+  }
 
   function display(message, labels = []) {
     const items = labels.map(({ text, level }) => {
@@ -65,6 +77,7 @@ export function setupEasyScholar() {
   }
 
   function reset(message) {
+    try { localStorage.removeItem(storageKey); } catch { /* Session only. */ }
     clearTimeout(timer);
     activeRequest?.abort();
     connection = undefined;
@@ -137,11 +150,9 @@ export function setupEasyScholar() {
       input.focus();
       return;
     }
-    connection = { key, cache: new Map() };
+    connect(key);
+    try { localStorage.setItem(storageKey, key); } catch { /* Session only. */ }
     form.reset();
-    settings.open = false;
-    settings.hidden = true;
-    disconnect.hidden = false;
     disconnect.focus({ preventScroll: true });
     refresh();
   });

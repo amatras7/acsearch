@@ -7,6 +7,7 @@
   <title>文献索引 · acsearch</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.js"></script>
+  <script type="module" src="./translate.js"></script>
 </head>
 <body>
   <header class="masthead">
@@ -56,6 +57,7 @@
         <div class="detail-body" id="detail-body" hidden>
           <div class="paper-context"><span id="paper-journal" class="journal"></span><span id="paper-type"></span></div>
           <h3 id="paper-title" tabindex="-1" lang="en"></h3>
+          <small>选中标题中的英文可查中文释义</small>
           <dl class="metadata">
             <dt>第一作者</dt><dd id="paper-authors"></dd>
             <dt>发表日</dt><dd id="paper-date"></dd>
@@ -74,7 +76,7 @@
                   <input id="easy-scholar-key" type="password" required autocomplete="off">
                   <button type="submit">连接</button>
                 </div>
-                <p>密钥仅保留在当前页面。<a href="https://www.easyscholar.cc/console/query" target="_blank" rel="noopener">easyScholar 官方控制台</a></p>
+                <p>连接后，此浏览器会记住密钥。使用共用设备时，请在离开前点击「断开 easyScholar」清除密钥。<a href="https://www.easyscholar.cc/console/query" target="_blank" rel="noopener">easyScholar 官方控制台</a></p>
               </form>
             </details>
             <button id="easy-scholar-disconnect" class="metric-disconnect" type="button" hidden>断开 easyScholar</button>
@@ -86,6 +88,12 @@
     </div>
   </main>
   <footer class="wrap footer">数据来源 <a href="https://www.crossref.org/">Crossref</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/">PubMed</a></footer>
+  <aside id="translation" aria-label="划词翻译" hidden>
+    <button id="translate-selection" type="button">查中文释义</button>
+    <button id="close-translation" type="button" aria-label="关闭翻译">×</button>
+    <p id="translation-term" lang="en"></p>
+    <p id="translation-result" role="status"></p>
+  </aside>
   <dialog id="publication-calendar" class="calendar" aria-labelledby="calendar-title">
     <div class="calendar-header">
       <h2 id="calendar-title">查看日期</h2>
