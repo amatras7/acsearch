@@ -83,6 +83,8 @@ select:disabled { color: var(--muted); background: #eee; }
 .journal { font-weight: 750; }
 .article-type { padding: 0 .3rem; border: 1px solid currentColor; font-size: .76rem; }
 .paper-nav { display: flex; gap: .38rem; }
+.paper-nav { flex-wrap: wrap; }
+.paper-nav #translate-title[aria-pressed="true"] { background: #101010; color: white; }
 .paper-nav button, .more, .primary, #back-to-list { display: inline-block; padding: .43rem .65rem; border: 1px solid #aaa; border-radius: 0; color: #101010; background: white; cursor: pointer; text-decoration: none; font-size: .85rem; }
 .paper-nav button:disabled { color: #666; border-color: #ddd; cursor: default; }
 .paper-nav button:not(:disabled):hover, .more:hover, #back-to-list:hover { color: white; background: #101010; border-color: #101010; }

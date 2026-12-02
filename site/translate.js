@@ -39,6 +39,72 @@ document.addEventListener("keydown", event => {
   if (event.key === "Escape") close();
 });
 
+async function translateText(text) {
+  const query = new URLSearchParams({ q: text, langpair: "en|zh-CN" });
+  const response = await fetch("https://api.mymemory.translated.net/get?" + query, {
+    credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Error();
+  const data = await response.json();
+  if (Number(data.responseStatus) !== 200 || !data.responseData?.translatedText) throw new Error();
+  return data.responseData.translatedText;
+}
+
+const toggle = document.querySelector("#translate-title");
+const heading = document.querySelector("#paper-title");
+const titleStatus = document.querySelector("#title-translation-status");
+const cache = new Map();
+let original = "";
+let enabled = false;
+try { enabled = localStorage.getItem("acsearch:translate-titles") === "true"; } catch {}
+
+async function translateTitle(title) {
+  const chunks = [];
+  let chunk = "";
+  const encoder = new TextEncoder();
+  for (const word of title.split(/\s+/)) {
+    if (chunk && encoder.encode(chunk + " " + word).length > 500) {
+      chunks.push(chunk);
+      chunk = "";
+    }
+    chunk += (chunk ? " " : "") + word;
+  }
+  chunks.push(chunk);
+  const parts = [];
+  for (const part of chunks) parts.push(await translateText(part));
+  return parts.join(" ");
+}
+
+export async function showTitle(title) {
+  original = title;
+  toggle.setAttribute("aria-pressed", String(enabled));
+  toggle.textContent = enabled ? "关闭翻译" : "翻译标题";
+  heading.textContent = title;
+  heading.lang = "en";
+  titleStatus.textContent = "";
+  if (!enabled || !title) return;
+  titleStatus.textContent = "正在翻译…";
+  if (!cache.has(title)) cache.set(title, translateTitle(title).catch(error => {
+    cache.delete(title);
+    throw error;
+  }));
+  try {
+    const chinese = await cache.get(title);
+    if (!enabled || original !== title) return;
+    heading.textContent = chinese;
+    heading.lang = "zh-CN";
+    titleStatus.textContent = "";
+  } catch {
+    if (enabled && original === title) titleStatus.textContent = "暂时无法翻译，已显示原文。";
+  }
+}
+
+toggle.addEventListener("click", () => {
+  enabled = !enabled;
+  try { localStorage.setItem("acsearch:translate-titles", String(enabled)); } catch {}
+  showTitle(original);
+});
+
 lookup.addEventListener("click", async () => {
   const text = term.textContent;
   if (new TextEncoder().encode(text).length > 500) {
@@ -48,14 +114,7 @@ lookup.addEventListener("click", async () => {
   const request = ++revision;
   result.textContent = "查询中…";
   try {
-    const query = new URLSearchParams({ q: text, langpair: "en|zh-CN" });
-    const response = await fetch("https://api.mymemory.translated.net/get?" + query, {
-      credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(10000),
-    });
-    if (!response.ok) throw new Error();
-    const data = await response.json();
-    const translated = data.responseData?.translatedText;
-    if (Number(data.responseStatus) !== 200 || !translated) throw new Error();
+    const translated = await translateText(text);
     if (revision === request) result.textContent = translated + " · MyMemory";
   } catch {
     if (revision === request) result.textContent = "翻译服务暂时不可用，请稍后重试。";

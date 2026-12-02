@@ -49,6 +49,7 @@
         <div class="panel-header">
           <h2 id="detail-heading">论文详情</h2>
           <div class="paper-nav" id="paper-nav" hidden>
+            <button id="translate-title" type="button" aria-pressed="false">翻译标题</button>
             <button id="previous" type="button">上一篇</button>
             <button id="next" type="button">下一篇</button>
           </div>
@@ -57,7 +58,7 @@
         <div class="detail-body" id="detail-body" hidden>
           <div class="paper-context"><span id="paper-journal" class="journal"></span><span id="paper-type"></span></div>
           <h3 id="paper-title" tabindex="-1" lang="en"></h3>
-          <small>选中标题中的英文可查中文释义</small>
+          <small id="title-translation-status" role="status"></small>
           <dl class="metadata">
             <dt>第一作者</dt><dd id="paper-authors"></dd>
             <dt>发表日</dt><dd id="paper-date"></dd>

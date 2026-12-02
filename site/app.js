@@ -1,4 +1,5 @@
 import { setupCalendar } from "./calendar.js";
+import { showTitle } from "./translate.js";
 import { setupEasyScholar } from "./easyscholar.js";
 
 const byId = (id) => document.getElementById(id);
@@ -49,7 +50,7 @@ function selectPaper(index, focusDetails = false) {
   byId("paper-date").textContent = paper.date || "未提供具体日期";
   byId("paper-indexed").textContent = paper.indexedDate
     ? `${paper.indexedDate} · ${paper.indexedSource}` : "未提供";
-  byId("paper-title").textContent = paper.title;
+  showTitle(paper.title);
   const author = byId("paper-authors");
   author.textContent = paper.authors[0] || "暂无作者信息";
   author.title = paper.authors[0] || "";
