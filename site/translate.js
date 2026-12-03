@@ -40,6 +40,23 @@ document.addEventListener("keydown", event => {
 });
 
 async function translateText(text) {
+  try {
+    const paragraph = document.createElement("p");
+    paragraph.textContent = text;
+    const response = await fetch("https://cxserver.wikimedia.org/v2/translate/en/zh/MinT", {
+      method: "POST", body: new URLSearchParams({ html: paragraph.outerHTML }),
+      credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) throw new Error();
+    const { contents } = await response.json();
+    if (typeof contents !== "string") throw new Error();
+    const template = document.createElement("template");
+    template.innerHTML = contents;
+    const translated = template.content.textContent.trim();
+    if (translated) return translated;
+  } catch {
+    // Try the secondary provider when MinT is unavailable.
+  }
   const query = new URLSearchParams({ q: text, langpair: "en|zh-CN" });
   const response = await fetch("https://api.mymemory.translated.net/get?" + query, {
     credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(10000),
@@ -115,7 +132,7 @@ lookup.addEventListener("click", async () => {
   result.textContent = "查询中…";
   try {
     const translated = await translateText(text);
-    if (revision === request) result.textContent = translated + " · MyMemory";
+    if (revision === request) result.textContent = translated;
   } catch {
     if (revision === request) result.textContent = "翻译服务暂时不可用，请稍后重试。";
   }
