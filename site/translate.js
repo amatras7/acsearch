@@ -24,6 +24,7 @@ document.addEventListener("selectionchange", () => {
   if (!text || (!panel.hidden && text === term.textContent)) return;
   revision++;
   term.textContent = text;
+  document.querySelector("#youdao-word").href = "https://www.youdao.com/result?lang=en&word=" + encodeURIComponent(text);
   result.textContent = "";
   panel.hidden = false;
 });
@@ -72,6 +73,7 @@ const heading = document.querySelector("#paper-title");
 const titleStatus = document.querySelector("#title-translation-status");
 const cache = new Map();
 let original = "";
+let publishedTranslation = "";
 let enabled = false;
 try { enabled = localStorage.getItem("acsearch:translate-titles") === "true"; } catch {}
 
@@ -92,14 +94,21 @@ async function translateTitle(title) {
   return parts.join(" ");
 }
 
-export async function showTitle(title) {
+export async function showTitle(title, titleZh = "") {
   original = title;
+  publishedTranslation = titleZh;
   toggle.setAttribute("aria-pressed", String(enabled));
   toggle.textContent = enabled ? "关闭翻译" : "翻译标题";
   heading.textContent = title;
   heading.lang = "en";
   titleStatus.textContent = "";
   if (!enabled || !title) return;
+  if (titleZh) {
+    heading.textContent = titleZh;
+    heading.lang = "zh-CN";
+    titleStatus.textContent = "有道翻译";
+    return;
+  }
   titleStatus.textContent = "正在翻译…";
   if (!cache.has(title)) cache.set(title, translateTitle(title).catch(error => {
     cache.delete(title);
@@ -107,7 +116,7 @@ export async function showTitle(title) {
   }));
   try {
     const chinese = await cache.get(title);
-    if (!enabled || original !== title) return;
+    if (!enabled || original !== title || publishedTranslation) return;
     heading.textContent = chinese;
     heading.lang = "zh-CN";
     titleStatus.textContent = "";
@@ -119,7 +128,7 @@ export async function showTitle(title) {
 toggle.addEventListener("click", () => {
   enabled = !enabled;
   try { localStorage.setItem("acsearch:translate-titles", String(enabled)); } catch {}
-  showTitle(original);
+  showTitle(original, publishedTranslation);
 });
 
 lookup.addEventListener("click", async () => {

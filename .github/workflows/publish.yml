@@ -27,6 +27,11 @@ jobs:
         run: python scripts/update.py
         env:
           CROSSREF_EMAIL: ${{ vars.CROSSREF_EMAIL }}
+      - name: Translate newly collected titles with Youdao
+        run: python scripts/youdao.py
+        env:
+          YOUDAO_APP_KEY: ${{ secrets.YOUDAO_APP_KEY }}
+          YOUDAO_APP_SECRET: ${{ secrets.YOUDAO_APP_SECRET }}
       - name: Keep the schedule alive
         continue-on-error: true
         run: |
