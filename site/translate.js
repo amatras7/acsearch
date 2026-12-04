@@ -1,3 +1,5 @@
+import { revisedTitles, refineTerms } from "./academic-titles.js";
+
 const panel = document.querySelector("#translation");
 const lookup = document.querySelector("#translate-selection");
 const term = document.querySelector("#translation-term");
@@ -40,7 +42,7 @@ document.addEventListener("keydown", event => {
   if (event.key === "Escape") close();
 });
 
-async function translateText(text) {
+async function translateText(text, title = false) {
   try {
     const paragraph = document.createElement("p");
     paragraph.textContent = text;
@@ -58,6 +60,11 @@ async function translateText(text) {
   } catch {
     // Try the secondary provider when MinT is unavailable.
   }
+  if (title) return translateFallbackTitle(text);
+  return fallbackText(text);
+}
+
+async function fallbackText(text) {
   const query = new URLSearchParams({ q: text, langpair: "en|zh-CN" });
   const response = await fetch("https://api.mymemory.translated.net/get?" + query, {
     credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(10000),
@@ -77,7 +84,7 @@ let publishedTranslation = "";
 let enabled = false;
 try { enabled = localStorage.getItem("acsearch:translate-titles") === "true"; } catch {}
 
-async function translateTitle(title) {
+async function translateFallbackTitle(title) {
   const chunks = [];
   let chunk = "";
   const encoder = new TextEncoder();
@@ -90,7 +97,7 @@ async function translateTitle(title) {
   }
   chunks.push(chunk);
   const parts = [];
-  for (const part of chunks) parts.push(await translateText(part));
+  for (const part of chunks) parts.push(await fallbackText(part));
   return parts.join(" ");
 }
 
@@ -103,21 +110,22 @@ export async function showTitle(title, titleZh = "") {
   heading.lang = "en";
   titleStatus.textContent = "";
   if (!enabled || !title) return;
-  if (titleZh) {
-    heading.textContent = titleZh;
+  const revised = revisedTitles.get(title);
+  if (revised || titleZh) {
+    heading.textContent = revised || refineTerms(title, titleZh);
     heading.lang = "zh-CN";
-    titleStatus.textContent = "有道翻译";
+    titleStatus.textContent = revised ? "修订译名" : "有道翻译";
     return;
   }
   titleStatus.textContent = "正在翻译…";
-  if (!cache.has(title)) cache.set(title, translateTitle(title).catch(error => {
+  if (!cache.has(title)) cache.set(title, translateText(title, true).catch(error => {
     cache.delete(title);
     throw error;
   }));
   try {
     const chinese = await cache.get(title);
     if (!enabled || original !== title || publishedTranslation) return;
-    heading.textContent = chinese;
+    heading.textContent = refineTerms(title, chinese);
     heading.lang = "zh-CN";
     titleStatus.textContent = "";
   } catch {
