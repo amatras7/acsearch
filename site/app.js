@@ -1,3 +1,4 @@
+import { monitorUpdates } from "./updates.js";
 import { setupCalendar } from "./calendar.js";
 import { showTitle } from "./translate.js";
 import { setupEasyScholar } from "./easyscholar.js";
@@ -189,6 +190,7 @@ try {
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   snapshot = await response.json();
   for (const paper of snapshot.papers) paper.authors ??= [];
+  monitorUpdates(snapshot.updatedAt);
   const latestDate = dateInBeijing.format(new Date(snapshot.updatedAt));
   const earliestDate = daysBefore(latestDate, 29);
   const archiveIndex = await fetch("./archive/index.json");

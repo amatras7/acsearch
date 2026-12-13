@@ -225,6 +225,9 @@ def main():
     pending = OUTPUT.with_suffix(".tmp")
     pending.write_text(json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     pending.replace(OUTPUT)
+    OUTPUT.with_name("updated.json").write_text(
+        json.dumps({"updatedAt": snapshot["updatedAt"]}), encoding="utf-8"
+    )
 
 
 if __name__ == "__main__":
