@@ -26,11 +26,11 @@ def translate(title, key, secret):
 
 
 def enrich(rows, previous, key, secret):
-    past = {p.get("doi") or p["pmid"]: p for p in previous}
+    past = {p.get("doi") or p.get("pmid") or p.get("link"): p for p in previous}
     available = {p["title"]: p["titleZh"] for p in previous if p.get("titleZh")}
     for p in rows:
         title = p["title"]
-        old = past.get(p.get("doi") or p["pmid"], {})
+        old = past.get(p.get("doi") or p.get("pmid") or p.get("link"), {})
         if title in available:
             p["titleZh"] = available[title]
         elif key and secret and (title != old.get("title") or old.get("youdaoPending")):

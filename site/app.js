@@ -31,7 +31,7 @@ function element(tag, text, className) {
   return node;
 }
 
-const paperKey = (paper) => paper.doi || `pmid:${paper.pmid}`;
+const paperKey = (paper) => paper.doi || (paper.pmid ? `pmid:${paper.pmid}` : paper.link);
 const activeDay = () => exactDate || latestDates[dateMode.value];
 
 function selectPaper(index, focusDetails = false) {
@@ -58,8 +58,10 @@ function selectPaper(index, focusDetails = false) {
   byId("paper-doi").textContent = paper.doi || "未提供";
   byId("paper-link").href = paper.doi
     ? `https://doi.org/${paper.doi.split("/").map(encodeURIComponent).join("/")}`
-    : `https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(paper.pmid)}/`;
-  byId("paper-link").textContent = paper.doi ? "查看原文" : "查看 PubMed";
+    : paper.pmid ? `https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(paper.pmid)}/` : paper.link;
+  byId("paper-link").textContent = !paper.doi && paper.pmid ? "查看 PubMed" : "查看原文";
+  byId("abstract-section").hidden = !paper.abstract;
+  byId("paper-abstract").textContent = paper.abstract || "";
   if (focusDetails && compactLayout.matches) {
     details.scrollIntoView({ block: "start" });
     byId("paper-title").focus({ preventScroll: true });

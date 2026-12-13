@@ -123,6 +123,9 @@ select:disabled { color: var(--muted); background: #eee; }
 #back-to-list { display: none; margin-left: .35rem; padding: .62rem .85rem; }
 .footer { padding-block: 1rem; color: var(--muted); font-size: .82rem; }
 .footer a { color: inherit; }
+#abstract-section { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .7rem; }
+#abstract-section summary { cursor: pointer; font-weight: 600; }
+#paper-abstract { line-height: 1.65; overflow-wrap: anywhere; }
 .row-title, #paper-title { user-select: text; }
 #translation { position: fixed; z-index: 10; right: 1rem; bottom: 1rem; width: min(20rem, calc(100vw - 2rem)); max-height: 45vh; overflow: auto; overflow-wrap: anywhere; background: white; color: black; border: 1px solid; padding: .75rem; box-shadow: 0 3px 12px #0002; }
 #close-translation { float: right; }
