@@ -238,7 +238,21 @@ try {
       try {
         const records = await archives.get(month);
         if (request !== generation) return;
-        visiblePapers = [...new Map([...records, ...snapshot.papers].map(paper => [paperKey(paper), paper])).values()];
+        const combined = new Map(records.map(paper => [paperKey(paper), paper]));
+        const links = new Map(records.filter(p => p.link).map(p => [p.link, paperKey(p)]));
+        for (const paper of snapshot.papers) {
+          const key = paper.doi || links.get(paper.link) || paperKey(paper);
+          const archived = combined.get(key);
+          combined.set(key, archived ? {
+            ...archived, ...paper,
+            doi: paper.doi || archived.doi,
+            pmid: paper.pmid || archived.pmid,
+            date: paper.date || archived.date,
+            indexedDate: paper.indexedDate || archived.indexedDate,
+            indexedSource: paper.indexedDate ? paper.indexedSource : archived.indexedSource,
+          } : paper);
+        }
+        visiblePapers = [...combined.values()];
       } catch {
         if (request === generation) {
           archives.delete(month);
