@@ -3,6 +3,7 @@ import os
 import re
 from datetime import date, datetime, timedelta, timezone
 from html import unescape
+from http.client import IncompleteRead
 from pathlib import Path
 from time import sleep
 from urllib.error import URLError
@@ -14,7 +15,19 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "site" / "papers.json"
 TIMEZONE = timezone(timedelta(hours=8))
 PUBMED = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
-SOURCE_ERRORS = (URLError, OSError, ValueError, KeyError, ElementTree.ParseError)
+SOURCE_ERRORS = (IncompleteRead, URLError, OSError, ValueError, KeyError, ElementTree.ParseError)
+
+
+def read_response(request):
+    for attempt in range(4):
+        try:
+            with urlopen(request, timeout=25) as response:
+                return response.read()
+        except (IncompleteRead, ConnectionError, TimeoutError) as error:
+            if attempt == 3:
+                raise
+            print(f"{error}; retry {attempt + 1}/3", flush=True)
+            sleep(2 ** attempt)
 
 
 def publication_date(work):
@@ -43,8 +56,7 @@ def fetch_journal(journal, start, today, date_field):
             f"{endpoint}?{urlencode(params)}",
             headers={"User-Agent": "AcademicSearch/1.0"},
         )
-        with urlopen(request, timeout=25) as response:
-            batch = json.load(response)["message"]
+        batch = json.loads(read_response(request))["message"]
         for work in batch["items"]:
             published = publication_date(work)
             titles = work.get("title", [])
@@ -89,8 +101,7 @@ def crossref_type(work):
 def pubmed_get(action, params):
     sleep(0.35)
     query = urlencode({"db": "pubmed", "tool": "academic_search", **params})
-    with urlopen(f"{PUBMED}/{action}.fcgi?{query}", timeout=25) as response:
-        return response.read()
+    return read_response(f"{PUBMED}/{action}.fcgi?{query}")
 
 
 def xml_date(node):
